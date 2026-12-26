@@ -73,4 +73,10 @@ json.dump({"calib": {"px_per_mm": 1, "origin_px": [0, 100]}, "entities": d + [{"
 run("cad.py", "h.json", "h.dxf")
 m = ezdxf.readfile("h.dxf").modelspace()
 assert m.query("HATCH")[0].dxf.solid_fill and m.query("LWPOLYLINE")[0].dxf.const_width == 4
+# comparison picture and lesson packaging
+run("compare.py", "h.json", "h.dxf", "d.png", "cmp.png")
+assert cv2.imread("cmp.png").shape[1] > 400
+run("learn.py", "sk", "keep double lines"); run("learn.py", "sk", "keep double lines"); run("learn.py", "sk", "second lesson")
+text = Path("sk/cadworkforce/references/lessons.md".replace("cadworkforce", "cad-workforce")).read_text()
+assert text.count("keep double lines") == 1 and "second lesson" in text and Path("sk/cad-workforce.skill").exists()
 print("ALL TESTS PASSED")

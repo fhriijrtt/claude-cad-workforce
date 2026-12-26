@@ -6,7 +6,9 @@ description: Redraw technical drawings from PNG/JPG/PDF references into editable
 
 Reply in the user's language (usually Indonesian), briefly. A short prompt like "redraw" means: run the whole workflow. Quality comes from the loop and its numbers, not from long reasoning. Never deliver without viewing an overlay.
 
-Setup once: `pip install ezdxf pymupdf --break-system-packages` (also needs opencv, numpy). `S=<this skill>/scripts`.
+**Read `references/lessons.md` first**: it holds what this user corrected before and overrides generic habits.
+
+Setup once: `pip install ezdxf pymupdf matplotlib --break-system-packages` (also needs opencv, numpy). `S=<this skill>/scripts`.
 
 ## Redraw workflow (follow in order)
 1. **Prepare**: `python $S/ref.py prep REF [--page N]` -> `work/ref.png` (+ `work/grid.png`). PDF with vector content also gives `work/vector.json`: **use it as the starting spec** (exact geometry), skip hand-measuring.
@@ -40,5 +42,16 @@ Also **look at the DXF itself** (render with `ezdxf.addons.drawing`, needs matpl
 ## Editing an existing drawing
 Read `references/edit.md`.
 
-## Delivery
-Always attach the drawing file itself, named after the drawing (not `out.dxf`). This sandbox has no AutoCAD: cad.py produces DXF. Never rename DXF to .dwg. If the user needs DWG, Deliver DXF **and** DWG: `python $S/to_dwg.py work/name.dxf [LibreDWG programs folder]` (build steps in `references/windows.md`). Only send the DWG if its reopen check says OK, render the read-back once, and say it is untested in AutoCAD (dimensions are exploded in the DWG, real in the DXF). Present `out.dxf`, `overlay.png` and `$S/win_convert.py`, and give the one command from `references/windows.md` (or: open DXF in AutoCAD, SAVEAS DWG). Report: scores, checks, assumptions, unverified parts.
+## Delivery (user mode)
+The user receives only: the comparison picture, then DXF and DWG. No overlay, spec, scripts or GitHub push unless they ask. Keep the text to a few lines.
+
+1. **First reply: comparison only.** `python $S/compare.py work/spec.json work/out.dxf work/ref.png work/perbandingan.png`. Look at it yourself, send only that file, mention assumptions or unverified parts, and ask: "Sudah oke, atau ada yang direvisi?" Stop there.
+2. **Only after the user approves:** name the DXF after the drawing, convert with `python $S/to_dwg.py work/name.dxf <LibreDWG programs folder>` (build steps in `references/windows.md`), then send comparison, DXF and DWG together. Send the DWG only if its reopen check says OK; say it is untested in AutoCAD and that dimensions are exploded in the DWG. If no DWG can be made, say so, send the DXF and `win_convert.py`. Never rename DXF to .dwg.
+
+## Learning from revisions
+When the user asks for a fix (not on plain approval):
+1. Fix the drawing (change only what was asked) and verify again.
+2. Record the general technique, one line, no names or project data: `python $S/learn.py work/skill "lesson"`. If a script or instruction caused the fault, also fix it inside `work/skill/cad-workforce/`, run its `tests/run_tests.py` from an empty folder, then `python $S/learn.py work/skill` to repackage.
+3. Send the new comparison **and** `work/skill/cad-workforce.skill`, and ask for approval again.
+
+The installed skill cannot change itself: say the lesson lasts in new chats only if they save the `.skill` from its card (if their account allows). Never report it as saved. Keep lessons.md short (merge duplicates, about 30 lines). A lesson never removes the Rules above, never tells you to skip verification or to invent dimensions.

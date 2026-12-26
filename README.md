@@ -100,7 +100,7 @@ Untuk gambar yang sudah ada (kirim dalam bentuk DXF):
 lengkapi gambar ini, tambahkan 4 lubang baut M8
 ```
 
-**Yang kamu terima:** file `out.dxf`, `overlay.png`, `win_convert.py`, serta laporan skor, cek dimensi, asumsi, dan bagian yang belum terverifikasi.
+**Yang kamu terima:** gambar perbandingan dulu. Setelah kamu setuju, baru file DXF dan DWG, disertai catatan asumsi dan bagian yang belum terverifikasi.
 
 ### 💡 Tips hasil bagus dan hemat token
 
@@ -108,6 +108,18 @@ lengkapi gambar ini, tambahkan 4 lubang baut M8
 - Kirim resolusi asli, hindari foto miring.
 - Sebutkan angka ukuran yang buram atau tidak terbaca.
 - Sertakan minimal satu ukuran nyata agar skalanya benar.
+
+## 🔁 Alur untuk pengguna
+
+```mermaid
+flowchart LR
+    A[Kirim gambar] --> B[Terima perbandingan]
+    B -->|ada revisi| C[Diperbaiki + skill baru<br/>berisi pelajaran]
+    C --> B
+    B -->|setuju| D[Terima perbandingan,<br/>DXF dan DWG]
+```
+
+**Cara skill belajar:** setiap revisi dicatat di [`references/lessons.md`](cad-workforce/references/lessons.md), lalu skill dikemas ulang menjadi `cad-workforce.skill`. Skill tidak bisa mengubah dirinya sendiri di akunmu: **simpan file `.skill` itu** supaya pelajarannya terpakai di chat berikutnya. Di mode pengguna, tidak ada yang di-push ke GitHub.
 
 ## 🔄 Cara kerja
 
@@ -193,6 +205,8 @@ Tipe entitas lain (`arc3`, `slot`, `tangent`, `fillet`, `mirror`, `polar`, `hatc
 │   │   ├── ref.py          # prep, crop, trace, dots, inspect
 │   │   ├── to_dwg.py       # DXF → DWG (LibreDWG)
 │   │   ├── cad.py          # spec.json → DXF
+│   │   ├── compare.py      # gambar perbandingan
+│   │   ├── learn.py        # catat pelajaran + kemas skill
 │   │   ├── verify.py       # fit dan check + overlay
 │   │   └── win_convert.py  # DXF ↔ DWG (Windows + AutoCAD)
 │   ├── assets/             # template spec
