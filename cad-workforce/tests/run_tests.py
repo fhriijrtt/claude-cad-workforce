@@ -49,4 +49,18 @@ json.dump({"units": "mm", "entities": [
  {"t":"dim","p":[[0,0],[50,0]],"at":[0,-10]},{"t":"dim","kind":"diameter","of":"c1"},
  {"t":"hatch","loops":[[[70,0],[90,0],[90,20],[70,20]]]},{"t":"text","s":"TEST","at":[0,70]}]}, open("f.json","w"))
 run("cad.py", "f.json", "f.dxf")
+# traced outlines, custom layers, fitted text, cm labels, texture hatch
+img = np.full((200, 300), 255, np.uint8)
+cv2.ellipse(img, (80, 100), (40, 30), 0, 0, 360, 0, 2); cv2.circle(img, (200, 100), 35, 0, 2)
+cv2.imwrite("s.png", img)
+run("ref.py", "trace", "s.png", "0", "0", "300", "200")
+assert len(json.load(open("work/trace.json"))) == 2
+json.dump({"units": "mm", "text_height": 40, "dim_factor": 0.1, "dim_ticks": True, "layers": {"REBAR": [1, "CONTINUOUS", 50]},
+ "entities": [{"t":"line","layer":"REBAR","p":[[0,0],[250,0]]}, {"t":"dim","p":[[0,0],[250,0]],"at":[0,-80]},
+ {"t":"dim","p":[[0,0],[245.3,0]],"at":[0,-160]}, {"t":"text","s":"SLOOF","at":[0,50],"hpx":40,"w":300},
+ {"t":"hatch","pattern":"ANSI37","scale":5,"texture":True,"loops":[[[0,100],[90,100],[90,190],[0,190]]]}]}, open("g.json","w"))
+out = run("cad.py", "g.json", "g.dxf")
+assert out.count("dimension shows") == 1
+doc = ezdxf.readfile("g.dxf"); msp = doc.modelspace()
+assert "REBAR" in doc.layers and msp.query("HATCH")[0].has_xdata("CADWF") and msp.query("TEXT")[0].dxf.width > 0
 print("ALL TESTS PASSED")

@@ -11,6 +11,7 @@ Setup once: `pip install ezdxf pymupdf --break-system-packages` (also needs open
 ## Redraw workflow (follow in order)
 1. **Prepare**: `python $S/ref.py prep REF [--page N]` -> `work/ref.png` (+ `work/grid.png`). PDF with vector content also gives `work/vector.json`: **use it as the starting spec** (exact geometry), skip hand-measuring.
 2. **Look**: view grid.png. Zoom every dense area or unreadable number: `ref.py crop work/ref.png x0 y0 x1 y1`. Never guess a digit.
+   - Irregular fills (stones, rubble, gravel): never draw them by hand. `ref.py trace work/ref.png x0 y0 x1 y1 [--min 14 --max 6000]` -> `work/trace.json` closed polylines; give each a layer and append to the spec. Trace only inside the fill's own region.
 3. **Inventory** (a few lines): views, outlines, holes, arcs, hidden/center lines, hatches, every dimension value. This list prevents forgotten parts.
 4. **Spec**: read `references/spec.md`, write `work/spec.json`. Dimensioned features in mm; the rest in pixels. Put dimension values in `checks`.
 5. **Fit**: `python $S/verify.py fit work/spec.json work/ref.png` (snaps pixel entities onto the strokes).
@@ -19,6 +20,14 @@ Setup once: `pip install ezdxf pymupdf --break-system-packages` (also needs open
 8. **Done** only when: all checks PASS, coverage >= 95% and precision >= 95% (with text boxes in `ignore`), no unexplained red/blue, warnings reviewed. Max 4 rounds; then deliver and state what still differs.
 
 Scores are evidence, not proof: a short missing detail barely moves them, so compare the inventory against the overlay.
+Also **look at the DXF itself** (render with `ezdxf.addons.drawing`, needs matplotlib): the overlay skips text and hatch patterns, so wrong dimension values, hatch scale and label size only show there.
+
+## Dense drawings (sections, details, rebar)
+- Scale drawings (1:20 etc.): model in real mm, set `text_height` to the label height in mm, `dim_factor` 0.1 if labels are in cm, `dim_ticks` true.
+- Anything with a written size goes in mm (`"u":"mm"`), including small side sections; pixel-placed sizes show ragged values (cad.py warns).
+- Write the spec with a small Python generator when it has repeats; lock measured lines and set `weld_px` 0 so fit/weld cannot merge lines a few px apart.
+- Put text boxes (including dimension labels) in `ignore`.
+- Hatches: `ANSI37` earth, `AR-SAND` sand, `AR-CONC` concrete; mark only dense, linework-free fills `"texture": true`.
 
 ## Rules
 - Written dimensions beat pixels. If they conflict (not to scale), follow dimensions and say so.

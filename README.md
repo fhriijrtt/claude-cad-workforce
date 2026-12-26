@@ -11,13 +11,41 @@ PNG / JPG / PDF ➜ DXF ➜ overlay verifikasi ➜ DWG (lewat AutoCAD di Windows
 ![Claude Skill](https://img.shields.io/badge/Claude-Skill-D97757)
 ![Bahasa](https://img.shields.io/badge/Panduan-Bahasa%20Indonesia-red)
 
-[⬇️ Unduh skill (.zip)](cad-workforce.zip) · [Pasang](#-pasang) · [Pakai](#-cara-pakai) · [Cara kerja](#-cara-kerja) · [Status](#-status-pengujian)
+[Pasang](#-pasang) · [Pakai](#-cara-pakai) · [Cara kerja](#-cara-kerja) · [Status](#-status-pengujian)
 
 </div>
 
-![Contoh: gambar referensi dan overlay verifikasi](docs/contoh.png)
+![Detail Pondasi B: referensi dan hasil DXF](docs/pondasi-b.png)
 
-<sub>Contoh sintetis: pelat 200 × 120 mm, bore, dan 4 lubang. Koordinat awal sengaja dibuat meleset beberapa piksel, lalu dirapikan otomatis. Hasil: coverage 100%, precision 100%, 4/4 cek dimensi PASS (toleransi 0,2 mm).</sub>
+## 🏗️ Contoh hasil: Detail Pondasi B
+
+Dari satu gambar JPG detail pondasi (skala 1:20) menjadi DXF berukuran asli dalam mm, dengan label dimensi dalam cm.
+
+| Ukuran | Hasil |
+|---|---|
+| Entitas di DXF | 486 |
+| Coverage / precision | 99,9% / 99,9% (toleransi 2,5 px) |
+| Cek dimensi | 7/7 PASS |
+| Audit DXF | 0 error |
+
+**Isi gambar:** potongan kolom 25/25, sloof dan pelat lantai dengan tulangan, plat pondasi 60×60×25, lantai kerja 80×80×10, pasangan batu kali dan aanstamping, pasir urug, tanah urug, dua detail penampang, dimensi, label, dan judul.
+
+**File:** [`detail-pondasi-b.dxf`](examples/pondasi-b/detail-pondasi-b.dxf) · [`spec.json`](examples/pondasi-b/spec.json)
+
+<details>
+<summary><b>Lihat overlay verifikasi</b> (🟢 cocok · 🔴 belum digambar · 🔵 berlebih)</summary>
+
+![Overlay verifikasi](docs/pondasi-b-overlay.png)
+
+</details>
+
+**Catatan jujur tentang skor:**
+
+- Teks dan label dimensi tidak ikut dinilai, dan interior arsiran rapat (2,0% area gambar) juga dilewati.
+- Koordinat diukur dari gambar referensi yang sama, jadi skor menunjukkan kecocokan tampilan, bukan bukti ukuran lapangan benar.
+- Pola batu dijiplak dari garis referensi. Arsiran tanah, pasir, dan beton memakai hatch CAD, sehingga teksturnya mirip tetapi tidak identik.
+- Font teks mengikuti font di komputer yang membuka file, jadi lebarnya bisa sedikit berbeda.
+- Belum dibuka di AutoCAD asli.
 
 ## ✨ Fitur
 
@@ -28,13 +56,15 @@ PNG / JPG / PDF ➜ DXF ➜ overlay verifikasi ➜ DWG (lewat AutoCAD di Windows
 | 🎯 **Auto-fit** | Garis dan lingkaran ditempelkan ke goresan referensi, sudut yang hampir bertemu disambung. |
 | ✅ **Verifikasi terukur** | Skor *coverage* dan *precision*, cek dimensi PASS/FAIL, peringatan celah dan entitas ganda. |
 | 🔍 **Overlay visual** | 🟢 cocok · 🔴 ada di referensi tapi belum digambar · 🔵 digambar tapi tidak ada di referensi. |
+| 🪨 **Jiplak pola tak beraturan** | Batu kali dan aanstamping menjadi polyline tertutup (`ref.py trace`). |
+| 📏 **Gambar berskala** | Model ukuran asli, label cm, tick arsitektur, layer kustom, hatch bertekstur. |
 | ✏️ **Edit DXF** | Lengkapi atau perbaiki gambar yang sudah ada, file sumber tidak ditimpa. |
 
 ## 📦 Pasang
 
-1. Unduh **[`cad-workforce.zip`](cad-workforce.zip)**.
+1. Unduh repo ini (**Code → Download ZIP**), ekstrak, lalu kompres **folder `cad-workforce/` saja** menjadi `cad-workforce.zip`.
 2. Di Claude, buka **Settings → Capabilities**, aktifkan **Code execution and file creation**.
-3. Buka **Customize → Skills** (atau halaman **Plugins**) → **+** → **Upload a skill** → pilih zip tadi.
+3. Buka **Customize → Skills** (atau halaman **Plugins**) → **+** → **Upload a skill** → pilih `cad-workforce.zip`.
 
 <details>
 <summary><b>Memakai di Claude Code</b></summary>
@@ -152,13 +182,13 @@ Tipe entitas lain (`arc3`, `slot`, `tangent`, `fillet`, `mirror`, `polar`, `hatc
 │   ├── SKILL.md            # instruksi utama untuk Claude
 │   ├── references/         # format spec, alur edit, panduan Windows
 │   ├── scripts/
-│   │   ├── ref.py          # prep, crop, inspect
+│   │   ├── ref.py          # prep, crop, trace, inspect
 │   │   ├── cad.py          # spec.json → DXF
 │   │   ├── verify.py       # fit dan check + overlay
 │   │   └── win_convert.py  # DXF ↔ DWG (Windows + AutoCAD)
 │   ├── assets/             # template spec
 │   └── tests/run_tests.py  # tes end-to-end sintetis
-├── cad-workforce.zip       # paket siap unggah
+├── examples/pondasi-b/     # DXF dan spec contoh
 └── docs/                   # gambar untuk README
 ```
 
@@ -171,7 +201,8 @@ Tipe entitas lain (`arc3`, `slot`, `tangent`, `fillet`, `mirror`, `polar`, `hatc
 | Overlay dan cek dimensi | ✅ Lulus tes sintetis |
 | `win_convert.py` (DWG) | ⚠️ Belum diuji |
 | Dibuka di AutoCAD asli | ⚠️ Belum diuji |
-| Gambar tugas asli, foto atau scan miring | ⚠️ Belum diuji |
+| Gambar detail teknik (JPG, Pondasi B) | ✅ Diuji, lihat contoh |
+| Foto atau scan miring | ⚠️ Belum diuji |
 
 Jalankan tes dari folder kosong:
 
@@ -182,5 +213,5 @@ python /path/ke/cad-workforce/tests/run_tests.py
 ## ⚠️ Keterbatasan
 
 - Xref, 3D solid, dan objek proxy/vertical product mungkin hilang saat bolak-balik DXF. Edit salinan, bukan file asli.
-- Pengukuran dari piksel bisa meleset sedikit (pada contoh di atas, Ø70 terbaca 69,917). Untuk ukuran yang diketahui, tulis nilainya dalam mm di spec.
+- Pengukuran dari piksel bisa meleset sedikit (saat uji Pondasi B, dimensi 25 sempat terbaca 24,53). Ukuran yang tertulis harus dimasukkan dalam mm; `cad.py` sekarang memberi peringatan.
 - Selalu periksa hasil sebelum dipakai untuk produksi.

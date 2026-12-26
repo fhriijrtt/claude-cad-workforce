@@ -61,6 +61,10 @@ def build(spec, out):
     for n, (col, lt, lw) in LAYERS.items():
         if n not in doc.layers:
             doc.layers.add(n, color=col, linetype=lt if lt in doc.linetypes else "CONTINUOUS", lineweight=lw)
+    for n, v in spec.get("layers", {}).items():     # name: [color, linetype, lineweight]
+        if n not in doc.layers:
+            doc.layers.add(n, color=v[0], linetype=v[1] if v[1] in doc.linetypes else "CONTINUOUS", lineweight=v[2])
+    if "CADWF" not in doc.appids: doc.appids.add("CADWF")
     msp = doc.modelspace(); k = Ctx(spec); ids = {}
     for h in spec.get("delete", []):
         e = doc.entitydb.get(h)
@@ -122,10 +126,19 @@ def build(spec, out):
                     for s in src:
                         c = s.copy(); c.transform(m); msp.add_entity(c); made.append(c)
             elif t == "text":
-                h = e.get("h", size)
-                made = [msp.add_text(e["s"], height=h, rotation=e.get("rot", 0), dxfattribs=a).set_placement(P(e["at"]))]
+                h = e["hpx"]/k.s if "hpx" in e else e.get("h", size)
+                txt = msp.add_text(e["s"], height=h, rotation=e.get("rot", 0), dxfattribs=a)
+                txt.set_placement(P(e["at"]))
+                if "w" in e:            # stretch to the width seen in the reference
+                    from ezdxf.fonts import fonts
+                    natural = fonts.make_font("txt.shx", h).text_width(e["s"])
+                    if natural: txt.dxf.width = round(k.ln(e["w"], u)/natural, 3)
+                made = [txt]
             elif t == "dim":
-                ov = {"dimtxt": size, "dimasz": size*0.8, "dimexe": 1.5, "dimexo": 1, "dimdec": 2, "dimzin": 8, "dimlfac": 1}
+                q = size/3.5            # arrows and extension lines follow the text height
+                ov = {"dimtxt": size, "dimasz": size*0.8, "dimexe": 1.5*q, "dimexo": q, "dimgap": 0.6*q,
+                      "dimdec": 2, "dimzin": 8, "dimlfac": spec.get("dim_factor", 1)}   # 0.1 = show cm
+                if spec.get("dim_ticks"): ov.update(dimtsz=size*0.4, dimtad=1)   # drafting style: text above line
                 kind = e.get("kind", "linear"); extra = {"text": e["text"]} if "text" in e else {}
                 if kind == "linear":
                     d = msp.add_linear_dim(base=P(e["at"]), p1=P(e["p"][0]), p2=P(e["p"][1]), angle=e.get("angle", 0),
@@ -142,11 +155,17 @@ def build(spec, out):
                     d = fn(center=c.dxf.center, radius=c.dxf.radius, angle=e.get("angle", 45),
                            dimstyle="EZ_RADIUS", override=ov, dxfattribs=a, **extra)
                 d.render(); made = [d.dimension]
+                if "text" not in e and kind != "angular":   # written values are round; a ragged one means pixel error
+                    shown = d.dimension.get_measurement() * ov["dimlfac"]
+                    if abs(shown - round(shown, 1)) > 0.01:
+                        print(f"warn: entity #{i} dimension shows {shown:.2f}; if the drawing says otherwise, give its points in mm")
             elif t == "hatch":
                 h = msp.add_hatch(dxfattribs=a)
                 h.set_pattern_fill(e.get("pattern", "ANSI31"), scale=e.get("scale", 1))
                 for j, loop in enumerate(e["loops"]):
                     h.paths.add_polyline_path([P(p) for p in loop], is_closed=True, flags=1 if j == 0 else 0)
+                if e.get("texture"):    # dense hatch: verify.py skips its interior
+                    h.set_xdata("CADWF", [(1000, "texture")])
                 made = [h]
             else:
                 raise ValueError("unknown type " + t)

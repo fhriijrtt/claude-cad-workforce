@@ -1,4 +1,4 @@
-"""prep | crop | inspect"""
+"""prep | crop | trace | inspect"""
 import sys, json, os, argparse
 import numpy as np, cv2
 
@@ -60,6 +60,28 @@ def crop(path, x0, y0, x1, y1):
         if i: cv2.putText(img, str(int(y0+Y/k)), (1, Y), 0, .4, (200, 0, 0), 1)
     cv2.imwrite("work/crop.png", img); print("work/crop.png")
 
+def trace(path, x0, y0, x1, y1, lo=60, hi=20000):
+    """Irregular closed shapes (stones, rubble, blobs) -> closed polylines in px.
+    Each white region enclosed by ink becomes one outline, pushed to the stroke centre."""
+    g = cv2.imread(path, 0)
+    if g is None: sys.exit("cannot read image")
+    white = (g[y0:y1, x0:x1] >= 170).astype(np.uint8)
+    n, lab, st, _ = cv2.connectedComponentsWithStats(white, connectivity=4)
+    out = []
+    for i in range(1, n):
+        x, y, w, h, area = st[i]
+        if not lo <= area <= hi: continue
+        m = np.pad((lab[y:y+h, x:x+w] == i).astype(np.uint8), 3)
+        m = cv2.dilate(m, np.ones((3, 3), np.uint8))
+        c = max(cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)[0], key=cv2.contourArea)
+        p = cv2.approxPolyDP(c, 1.2, True)[:, 0]
+        if len(p) >= 3:
+            out.append({"t": "poly", "closed": True, "lock": True,
+                        "p": [[int(a)+int(x)+x0-3, int(b)+int(y)+y0-3] for a, b in p]})
+    os.makedirs("work", exist_ok=True)
+    json.dump(out, open("work/trace.json", "w"), separators=(",", ":"))
+    print(f"work/trace.json: {len(out)} closed outlines (append to spec entities)")
+
 def inspect(path):
     import ezdxf
     from ezdxf import bbox
@@ -82,4 +104,7 @@ if __name__ == "__main__":
     a = sys.argv[1:]
     if a[0] == "prep": prep(a[1], int(a[a.index("--page")+1]) if "--page" in a else 1)
     elif a[0] == "crop": crop(a[1], *map(int, a[2:6]))
+    elif a[0] == "trace":
+        opt = lambda k, d: int(a[a.index(k)+1]) if k in a else d
+        trace(a[1], *map(int, a[2:6]), opt("--min", 60), opt("--max", 20000))
     else: inspect(a[1])

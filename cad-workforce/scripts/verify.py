@@ -114,14 +114,32 @@ def check(spec_path, dxf, ref):
     stroke = dist_to(b); near = dist_to(drawn)
     tol = spec.get("tol_px", max(2.5, max(b.shape)/700))
     widest = float(np.percentile(cv2.distanceTransform(b, cv2.DIST_L2, 3)[b > 0], 98)) if b.any() else 0
-    miss = (b > 0) & (near > tol + widest); extra = (solid > 0) & (stroke > tol)
+    # hatch fill cannot match pixel for pixel: forgive small specks inside any hatch,
+    # and skip the interior of hatches marked "texture" (reported, never silent)
+    inside = np.zeros_like(b); texture = np.zeros_like(b)
+    for h in doc.modelspace().query("HATCH"):
+        m = np.zeros_like(b)
+        for path in h.paths:
+            q = np.array([[v[0]*s+o[0], o[1]-v[1]*s] for v in path.vertices], np.int32)
+            one = np.zeros_like(b); cv2.fillPoly(one, [q], 255); m ^= one
+        inside |= m
+        if h.has_xdata("CADWF"): texture |= m
+    texture = cv2.erode(texture, np.ones((5, 5), np.uint8))
+    nc, lab, st, _ = cv2.connectedComponentsWithStats(b)
+    small = np.isin(lab, [i for i in range(1, nc) if max(st[i, 2], st[i, 3]) <= spec.get("speck_px", 9)])
+    skip = (texture > 0) | (small & (inside > 0))
+    b = b.copy(); b[skip & (near > tol + widest)] = 0
+    for x0, y0, x1, y1 in spec.get("ignore", []): solid[y0:y1, x0:x1] = 0   # ignore applies to both sides
+    miss = (b > 0) & (near > tol + widest); extra = (solid > 0) & (stroke > tol) & (texture == 0)
     cov = 100*(1-miss.sum()/max(1, (b > 0).sum())); prec = 100*(1-extra.sum()/max(1, (solid > 0).sum()))
     img = np.full((*b.shape, 3), 255, np.uint8)
     img[b > 0] = (170, 170, 170); img[(drawn > 0) & (stroke <= tol)] = (0, 150, 0)
     k = np.ones((3, 3), np.uint8)
     img[cv2.dilate(miss.astype(np.uint8), k) > 0] = (0, 0, 255)
     img[cv2.dilate(extra.astype(np.uint8), k) > 0] = (255, 0, 0)
+    img[(texture > 0) & (drawn == 0)] = (215, 235, 245)
     cv2.imwrite("work/overlay.png", img)
+    if texture.any(): print(f"note: texture hatch interior not scored: {100*(texture > 0).mean():.1f}% of image (tinted in overlay)")
     print(f"coverage {cov:.1f}%  precision {prec:.1f}%  (tol {tol:.1f}px)")
     bad = cv2.dilate(((miss | extra)*255).astype(np.uint8), np.ones((15, 15), np.uint8))
     n, _, st, _ = cv2.connectedComponentsWithStats(bad)
