@@ -111,6 +111,14 @@ def check(spec_path, dxf, ref):
             dup += key in seen; seen[key] = 1
         if t in ("LINE", "ARC") and e.dxf.layer == "OUTLINE":
             p = make_path(e); ends += [Vec2(p.start), Vec2(p.end)]
+    for h in doc.modelspace().query("HATCH"):       # solid fills are real ink: score them
+        if not h.dxf.solid_fill: continue
+        fill = np.zeros_like(b)
+        for path in h.paths:
+            one = np.zeros_like(b)
+            cv2.fillPoly(one, [np.array([[(v[0]*s+o[0])*16, (o[1]-v[1]*s)*16] for v in path.vertices], np.int32)], 255, cv2.LINE_8, 4)
+            fill ^= one
+        drawn |= fill; solid |= fill
     stroke = dist_to(b); near = dist_to(drawn)
     tol = spec.get("tol_px", max(2.5, max(b.shape)/700))
     widest = float(np.percentile(cv2.distanceTransform(b, cv2.DIST_L2, 3)[b > 0], 98)) if b.any() else 0

@@ -63,4 +63,14 @@ out = run("cad.py", "g.json", "g.dxf")
 assert out.count("dimension shows") == 1
 doc = ezdxf.readfile("g.dxf"); msp = doc.modelspace()
 assert "REBAR" in doc.layers and msp.query("HATCH")[0].has_xdata("CADWF") and msp.query("TEXT")[0].dxf.width > 0
+# stipple -> solid hatch, thick polyline
+img = np.full((100, 200), 255, np.uint8)
+for x in range(20, 190, 20): cv2.circle(img, (x, 50), 3, 0, -1)
+cv2.imwrite("d.png", img)
+run("ref.py", "dots", "d.png", "0", "0", "200", "100")
+d = json.load(open("work/dots.json")); assert len(d[0]["loops"]) == 9
+json.dump({"calib": {"px_per_mm": 1, "origin_px": [0, 100]}, "entities": d + [{"t": "poly", "u": "mm", "width": 4, "p": [[0, 90], [50, 90]]}]}, open("h.json", "w"))
+run("cad.py", "h.json", "h.dxf")
+m = ezdxf.readfile("h.dxf").modelspace()
+assert m.query("HATCH")[0].dxf.solid_fill and m.query("LWPOLYLINE")[0].dxf.const_width == 4
 print("ALL TESTS PASSED")

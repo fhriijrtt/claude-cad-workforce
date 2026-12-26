@@ -79,7 +79,9 @@ def build(spec, out):
         try:
             made = []
             if t == "line": made = [msp.add_line(P(e["p"][0]), P(e["p"][1]), dxfattribs=a)]
-            elif t == "poly": made = [msp.add_lwpolyline([P(p) for p in e["p"]], close=e.get("closed", False), dxfattribs=a)]
+            elif t == "poly":
+                made = [msp.add_lwpolyline([P(p) for p in e["p"]], close=e.get("closed", False), dxfattribs=a)]
+                if "width" in e: made[0].dxf.const_width = k.ln(e["width"], u)     # thick strokes (rebar)
             elif t == "circle":
                 r = e["d"]/2 if "d" in e else e["r"]
                 made = [msp.add_circle(P(e["c"]), k.ln(r, u), dxfattribs=a)]
@@ -161,9 +163,11 @@ def build(spec, out):
                         print(f"warn: entity #{i} dimension shows {shown:.2f}; if the drawing says otherwise, give its points in mm")
             elif t == "hatch":
                 h = msp.add_hatch(dxfattribs=a)
-                h.set_pattern_fill(e.get("pattern", "ANSI31"), scale=e.get("scale", 1))
+                solid = e.get("pattern") == "SOLID"
+                if solid: h.set_solid_fill(color=256)
+                else: h.set_pattern_fill(e.get("pattern", "ANSI31"), scale=e.get("scale", 1))
                 for j, loop in enumerate(e["loops"]):
-                    h.paths.add_polyline_path([P(p) for p in loop], is_closed=True, flags=1 if j == 0 else 0)
+                    h.paths.add_polyline_path([P(p) for p in loop], is_closed=True, flags=1 if j == 0 or solid else 0)
                 if e.get("texture"):    # dense hatch: verify.py skips its interior
                     h.set_xdata("CADWF", [(1000, "texture")])
                 made = [h]

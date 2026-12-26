@@ -12,6 +12,8 @@ Setup once: `pip install ezdxf pymupdf --break-system-packages` (also needs open
 1. **Prepare**: `python $S/ref.py prep REF [--page N]` -> `work/ref.png` (+ `work/grid.png`). PDF with vector content also gives `work/vector.json`: **use it as the starting spec** (exact geometry), skip hand-measuring.
 2. **Look**: view grid.png. Zoom every dense area or unreadable number: `ref.py crop work/ref.png x0 y0 x1 y1`. Never guess a digit.
    - Irregular fills (stones, rubble, gravel): never draw them by hand. `ref.py trace work/ref.png x0 y0 x1 y1 [--min 14 --max 6000]` -> `work/trace.json` closed polylines; give each a layer and append to the spec. Trace only inside the fill's own region.
+   - Sand / gravel stipple: do not use a generic pattern when the look matters. `ref.py dots work/ref.png x0 y0 x1 y1` (inside the boundary lines) -> `work/dots.json`, a SOLID hatch with the real specks.
+   - Footings and other rebar details: crop at 8x and reproduce every double line, thick bar (poly `width`) and hook; a passing score does not show simplification.
 3. **Inventory** (a few lines): views, outlines, holes, arcs, hidden/center lines, hatches, every dimension value. This list prevents forgotten parts.
 4. **Spec**: read `references/spec.md`, write `work/spec.json`. Dimensioned features in mm; the rest in pixels. Put dimension values in `checks`.
 5. **Fit**: `python $S/verify.py fit work/spec.json work/ref.png` (snaps pixel entities onto the strokes).
@@ -39,4 +41,4 @@ Also **look at the DXF itself** (render with `ezdxf.addons.drawing`, needs matpl
 Read `references/edit.md`.
 
 ## Delivery
-This sandbox has no AutoCAD: it produces DXF, **not DWG**. Never rename DXF to .dwg. Present `out.dxf`, `overlay.png` and `$S/win_convert.py`, and give the one command from `references/windows.md` (or: open DXF in AutoCAD, SAVEAS DWG). Report: scores, checks, assumptions, unverified parts.
+Always attach the drawing file itself, named after the drawing (not `out.dxf`). This sandbox has no AutoCAD: cad.py produces DXF. Never rename DXF to .dwg. If the user needs DWG, Deliver DXF **and** DWG: `python $S/to_dwg.py work/name.dxf [LibreDWG programs folder]` (build steps in `references/windows.md`). Only send the DWG if its reopen check says OK, render the read-back once, and say it is untested in AutoCAD (dimensions are exploded in the DWG, real in the DXF). Present `out.dxf`, `overlay.png` and `$S/win_convert.py`, and give the one command from `references/windows.md` (or: open DXF in AutoCAD, SAVEAS DWG). Report: scores, checks, assumptions, unverified parts.

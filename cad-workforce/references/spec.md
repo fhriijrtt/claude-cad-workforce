@@ -12,7 +12,7 @@ Common keys: `id`, `layer` = OUTLINE (default) HIDDEN CENTER DIM TEXT HATCH.
 | t | keys |
 |---|---|
 | line | p:[a,b] |
-| poly | p:[...], closed |
+| poly | p:[...], closed, width (thick rebar strokes) |
 | circle | c, r or d |
 | arc3 | p:[start,point_on_arc,end] (preferred for arcs) |
 | arc | c, r, a0, a1 (CCW degrees, CAD) |

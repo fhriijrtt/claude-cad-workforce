@@ -1,4 +1,4 @@
-"""prep | crop | trace | inspect"""
+"""prep | crop | trace | dots | inspect"""
 import sys, json, os, argparse
 import numpy as np, cv2
 
@@ -82,6 +82,21 @@ def trace(path, x0, y0, x1, y1, lo=60, hi=20000):
     json.dump(out, open("work/trace.json", "w"), separators=(",", ":"))
     print(f"work/trace.json: {len(out)} closed outlines (append to spec entities)")
 
+def dots(path, x0, y0, x1, y1, thr=140):
+    """Sand / gravel stipple -> one SOLID hatch following the real specks (px)."""
+    g = cv2.imread(path, 0)
+    if g is None: sys.exit("cannot read image")
+    big = cv2.resize(g[y0:y1, x0:x1], None, fx=4, fy=4, interpolation=cv2.INTER_CUBIC)
+    cs = cv2.findContours((big < thr).astype(np.uint8), cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)[0]
+    loops = []
+    for c in cs:
+        p = cv2.approxPolyDP(c, 1.5, True)[:, 0]
+        if len(p) >= 3 and cv2.contourArea(c) >= 8:
+            loops.append([[round(x0+float(a)/4, 2), round(y0+float(b)/4, 2)] for a, b in p])
+    os.makedirs("work", exist_ok=True)
+    json.dump([{"t": "hatch", "pattern": "SOLID", "loops": loops}], open("work/dots.json", "w"), separators=(",", ":"))
+    print(f"work/dots.json: {len(loops)} specks in one SOLID hatch (append to spec entities)")
+
 def inspect(path):
     import ezdxf
     from ezdxf import bbox
@@ -107,4 +122,5 @@ if __name__ == "__main__":
     elif a[0] == "trace":
         opt = lambda k, d: int(a[a.index(k)+1]) if k in a else d
         trace(a[1], *map(int, a[2:6]), opt("--min", 60), opt("--max", 20000))
+    elif a[0] == "dots": dots(a[1], *map(int, a[2:6]))
     else: inspect(a[1])

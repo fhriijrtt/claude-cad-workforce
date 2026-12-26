@@ -23,14 +23,14 @@ Dari satu gambar JPG detail pondasi (skala 1:20) menjadi DXF berukuran asli dala
 
 | Ukuran | Hasil |
 |---|---|
-| Entitas di DXF | 486 |
+| Entitas di DXF | 501 |
 | Coverage / precision | 99,9% / 99,9% (toleransi 2,5 px) |
 | Cek dimensi | 7/7 PASS |
 | Audit DXF | 0 error |
 
 **Isi gambar:** potongan kolom 25/25, sloof dan pelat lantai dengan tulangan, plat pondasi 60×60×25, lantai kerja 80×80×10, pasangan batu kali dan aanstamping, pasir urug, tanah urug, dua detail penampang, dimensi, label, dan judul.
 
-**File:** [`detail-pondasi-b.dxf`](examples/pondasi-b/detail-pondasi-b.dxf) · [`spec.json`](examples/pondasi-b/spec.json)
+**File:** [`detail-pondasi-b.dwg`](examples/pondasi-b/detail-pondasi-b.dwg) · [`detail-pondasi-b.dxf`](examples/pondasi-b/detail-pondasi-b.dxf) · [`spec.json`](examples/pondasi-b/spec.json)
 
 <details>
 <summary><b>Lihat overlay verifikasi</b> (🟢 cocok · 🔴 belum digambar · 🔵 berlebih)</summary>
@@ -43,7 +43,8 @@ Dari satu gambar JPG detail pondasi (skala 1:20) menjadi DXF berukuran asli dala
 
 - Teks dan label dimensi tidak ikut dinilai, dan interior arsiran rapat (2,0% area gambar) juga dilewati.
 - Koordinat diukur dari gambar referensi yang sama, jadi skor menunjukkan kecocokan tampilan, bukan bukti ukuran lapangan benar.
-- Pola batu dijiplak dari garis referensi. Arsiran tanah, pasir, dan beton memakai hatch CAD, sehingga teksturnya mirip tetapi tidak identik.
+- Pola batu dan bintik pasir urug dijiplak dari referensi. Arsiran tanah dan beton memakai hatch CAD, sehingga teksturnya mirip tetapi tidak identik.
+- DWG (R2000) dibuat dengan LibreDWG; dimensinya sudah dipecah menjadi garis dan teks. Dimensi yang masih utuh ada di DXF.
 - Font teks mengikuti font di komputer yang membuka file, jadi lebarnya bisa sedikit berbeda.
 - Belum dibuka di AutoCAD asli.
 
@@ -56,6 +57,7 @@ Dari satu gambar JPG detail pondasi (skala 1:20) menjadi DXF berukuran asli dala
 | 🎯 **Auto-fit** | Garis dan lingkaran ditempelkan ke goresan referensi, sudut yang hampir bertemu disambung. |
 | ✅ **Verifikasi terukur** | Skor *coverage* dan *precision*, cek dimensi PASS/FAIL, peringatan celah dan entitas ganda. |
 | 🔍 **Overlay visual** | 🟢 cocok · 🔴 ada di referensi tapi belum digambar · 🔵 digambar tapi tidak ada di referensi. |
+| 💾 **Ekspor DWG** | Tanpa AutoCAD (`to_dwg.py`, LibreDWG), dengan cek buka-ulang. |
 | 🪨 **Jiplak pola tak beraturan** | Batu kali dan aanstamping menjadi polyline tertutup (`ref.py trace`). |
 | 📏 **Gambar berskala** | Model ukuran asli, label cm, tick arsitektur, layer kustom, hatch bertekstur. |
 | ✏️ **Edit DXF** | Lengkapi atau perbaiki gambar yang sudah ada, file sumber tidak ditimpa. |
@@ -131,7 +133,13 @@ Prinsip yang dipegang skill ini:
 
 ## 🪟 Menjadi DWG
 
-Skill menghasilkan **DXF, bukan DWG**. Di laptop Windows dengan **AutoCAD penuh**:
+Skill menghasilkan DXF, lalu bisa membuat DWG tanpa AutoCAD lewat [LibreDWG](https://www.gnu.org/software/libredwg/):
+
+```bash
+python cad-workforce/scripts/to_dwg.py gambar.dxf /path/ke/libredwg/programs
+```
+
+Untuk DWG dengan dimensi utuh, pakai laptop Windows dengan **AutoCAD penuh**:
 
 ```bash
 pip install ezdxf
@@ -182,7 +190,8 @@ Tipe entitas lain (`arc3`, `slot`, `tangent`, `fillet`, `mirror`, `polar`, `hatc
 │   ├── SKILL.md            # instruksi utama untuk Claude
 │   ├── references/         # format spec, alur edit, panduan Windows
 │   ├── scripts/
-│   │   ├── ref.py          # prep, crop, trace, inspect
+│   │   ├── ref.py          # prep, crop, trace, dots, inspect
+│   │   ├── to_dwg.py       # DXF → DWG (LibreDWG)
 │   │   ├── cad.py          # spec.json → DXF
 │   │   ├── verify.py       # fit dan check + overlay
 │   │   └── win_convert.py  # DXF ↔ DWG (Windows + AutoCAD)
@@ -199,7 +208,8 @@ Tipe entitas lain (`arc3`, `slot`, `tangent`, `fillet`, `mirror`, `polar`, `hatc
 | Input PNG dan PDF vektor | ✅ Lulus tes sintetis |
 | Pembuatan, penyimpanan, dan edit DXF | ✅ Lulus tes sintetis |
 | Overlay dan cek dimensi | ✅ Lulus tes sintetis |
-| `win_convert.py` (DWG) | ⚠️ Belum diuji |
+| `to_dwg.py` (DWG via LibreDWG) | ✅ Dibaca ulang LibreDWG; belum di AutoCAD |
+| `win_convert.py` (DWG via AutoCAD) | ⚠️ Belum diuji |
 | Dibuka di AutoCAD asli | ⚠️ Belum diuji |
 | Gambar detail teknik (JPG, Pondasi B) | ✅ Diuji, lihat contoh |
 | Foto atau scan miring | ⚠️ Belum diuji |
