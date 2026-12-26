@@ -1,0 +1,52 @@
+"""Synthetic end-to-end test. Run from an empty folder."""
+import json, subprocess, sys, shutil
+from pathlib import Path
+import numpy as np, cv2, ezdxf, pymupdf
+S = Path(__file__).resolve().parent.parent/"scripts"
+def run(*a):
+    r = subprocess.run([sys.executable, str(S/a[0]), *a[1:]], capture_output=True, text=True)
+    print(r.stdout.strip() or r.stderr); assert r.returncode == 0, r.stderr
+    return r.stdout
+# reference drawn independently with OpenCV: plate 160x100 mm, 5 px/mm
+img = np.full((700, 1000), 255, np.uint8)
+cv2.rectangle(img, (100, 100), (900, 600), 0, 3)
+for x in (250, 750): cv2.circle(img, (x, 350), 60, 0, 3, cv2.LINE_AA)
+cv2.circle(img, (500, 350), 125, 0, 3, cv2.LINE_AA)
+cv2.imwrite("t.png", img)
+run("ref.py", "prep", "t.png")
+k = 1.6   # prep upscales to 1600 px
+j = lambda x, y: [x*k+4, y*k-3]   # deliberately sloppy readings
+spec = {"calib": {"px_per_mm": 8, "origin_px": [160, 960]}, "entities": [
+  {"t": "line", "p": [j(100,100), j(900,100)]}, {"t": "line", "p": [j(900,100), j(900,600)]},
+  {"t": "line", "p": [j(900,600), j(100,600)]}, {"t": "line", "p": [j(100,600), j(100,100)]},
+  {"t": "circle", "id": "a", "c": j(250,350), "r": 60*k+4}, {"t": "circle", "id": "b", "c": j(750,350), "r": 60*k-4},
+  {"t": "circle", "id": "m", "c": j(500,350), "r": 125*k+3}],
+  "checks": [{"of": "a", "prop": "diameter", "mm": 24, "tol": .2}, {"of": "a", "to": "b", "prop": "dist", "mm": 100, "tol": .2}]}
+json.dump(spec, open("work/spec.json", "w"))
+def verify():
+    out = run("cad.py", "work/spec.json", "work/out.dxf")
+    return out, run("verify.py", "check", "work/spec.json", "work/out.dxf", "work/ref.png")
+print("-- before fit"); verify()
+print("-- after fit"); run("verify.py", "fit", "work/spec.json", "work/ref.png")
+out, chk = verify()
+assert "FAIL" not in out and "coverage 9" in chk or "coverage 100" in chk
+# edit existing: add a hole, source stays untouched
+before = Path("work/out.dxf").read_bytes()
+json.dump({"base": "work/out.dxf", "units": "mm", "entities": [{"t": "circle", "c": [80, 80], "d": 10}]}, open("e.json", "w"))
+run("cad.py", "e.json", "work/edit.dxf")
+assert Path("work/out.dxf").read_bytes() == before
+assert len(ezdxf.readfile("work/edit.dxf").modelspace()) == len(ezdxf.readfile("work/out.dxf").modelspace())+1
+# vector PDF
+d = pymupdf.open(); p = d.new_page(width=400, height=300); s = p.new_shape()
+s.draw_rect(pymupdf.Rect(50, 50, 350, 250)); s.draw_circle((200, 150), 60); s.finish(color=(0,0,0), width=1); s.commit(); d.save("t.pdf")
+run("ref.py", "prep", "t.pdf"); shutil.copy("work/vector.json", "work/spec.json"); verify()
+# feature ops
+json.dump({"units": "mm", "entities": [
+ {"t":"line","id":"l1","p":[[0,0],[50,0]]},{"t":"line","id":"l2","p":[[0,0],[0,40]]},{"t":"fillet","a":"l1","b":"l2","r":8},
+ {"t":"circle","id":"c1","c":[15,15],"d":10},{"t":"circle","id":"c2","c":[45,20],"r":8},{"t":"tangent","c1":"c1","c2":"c2"},
+ {"t":"cross","of":"c1"},{"t":"slot","id":"s","p":[[10,30],[30,30]],"w":6},{"t":"mirror","of":["s"],"axis":[[60,0],[60,1]]},
+ {"t":"polar","of":["c2"],"center":[30,30],"n":3},{"t":"arc3","p":[[0,50],[10,60],[20,50]]},
+ {"t":"dim","p":[[0,0],[50,0]],"at":[0,-10]},{"t":"dim","kind":"diameter","of":"c1"},
+ {"t":"hatch","loops":[[[70,0],[90,0],[90,20],[70,20]]]},{"t":"text","s":"TEST","at":[0,70]}]}, open("f.json","w"))
+run("cad.py", "f.json", "f.dxf")
+print("ALL TESTS PASSED")
